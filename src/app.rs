@@ -6,7 +6,7 @@ use ratatui::{
 };
 use ratatui_textarea::Input;
 
-use crate::{components::message::Message, ui::ui};
+use crate::{interfaces::message::Message, ui::ui};
 
 #[derive(Debug, Clone, Copy)]
 pub enum Mode {

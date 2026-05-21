@@ -5,8 +5,8 @@ use ratatui::{
     widgets::{Block, Padding, Paragraph},
 };
 
-use crate::components::message::{Message, State};
 use crate::constants::symbols::caret;
+use crate::interfaces::message::{Message, State};
 
 impl Message<'_> {
     pub fn render(&mut self, frame: &mut Frame, area: Rect) {
