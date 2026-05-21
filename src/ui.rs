@@ -26,7 +26,7 @@ pub fn ui(frame: &mut Frame, app: &mut App) {
         .constraints([
             Constraint::Length(2),
             Constraint::Fill(1),
-            Constraint::Length(height),
+            Constraint::Length(height + 2),
             Constraint::Length(1),
         ])
         .split(centered[1]);

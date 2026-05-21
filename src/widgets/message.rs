@@ -8,11 +8,12 @@ use ratatui::{
 use crate::components::message::{Message, State};
 use crate::constants::symbols::caret;
 
-impl<'a> Message<'a> {
+impl Message<'_> {
     pub fn render(&mut self, frame: &mut Frame, area: Rect) {
         let block = match self.state {
-            State::FocusedOutput => Block::default().padding(Padding::uniform(1)),
-            State::UnfocusedOutput => Block::default().padding(Padding::uniform(1)),
+            State::FocusedOutput | State::UnfocusedOutput => {
+                Block::default().padding(Padding::uniform(1))
+            }
             State::FocusedInput => Block::default()
                 .style(Style::default().bg(Color::Black))
                 .padding(Padding::uniform(1)),

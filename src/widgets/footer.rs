@@ -17,7 +17,7 @@ impl Widget for &Mode {
 }
 
 impl Mode {
-    pub fn line<'a>(&self) -> Paragraph<'a> {
+    pub fn line(&self) -> Paragraph<'_> {
         let help = match self {
             Self::Normal => "type q to quit, type i to enter insert mode",
             Self::Replace(_) | Self::Insert => "type Esc to back to normal mode",
@@ -27,7 +27,7 @@ impl Mode {
 
         let line = Line::from(vec![
             Span::styled(
-                format!(" {} ", self),
+                format!(" {self} "),
                 Style::new().fg(Color::Black).bg(self.color()).bold(),
             ),
             Span::styled(powerline::RIGHT, Style::new().fg(self.color())),
@@ -44,7 +44,7 @@ impl fmt::Display for Mode {
             Self::Insert => write!(f, "INSERT"),
             Self::Replace(_) => write!(f, "REPLACE"),
             Self::Visual => write!(f, "VISUAL"),
-            Self::Operator(c) => write!(f, "O-PENDING({})", c),
+            Self::Operator(c) => write!(f, "O-PENDING({c})"),
         }
     }
 }

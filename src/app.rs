@@ -45,7 +45,7 @@ pub struct App<'a> {
     pub events: EventHandler,
 }
 
-impl<'a> Default for App<'a> {
+impl Default for App<'_> {
     fn default() -> Self {
         Self {
             running: true,
@@ -57,7 +57,7 @@ impl<'a> Default for App<'a> {
     }
 }
 
-impl<'a> App<'a> {
+impl App<'_> {
     /// Constructs a new instance of [`App`].
     pub fn new() -> Self {
         Self::default()
@@ -73,7 +73,7 @@ impl<'a> App<'a> {
                     crossterm::event::Event::Key(key_event)
                         if key_event.kind == crossterm::event::KeyEventKind::Press =>
                     {
-                        self.handle_key_events(key_event)?
+                        self.handle_key_events(key_event)?;
                     }
                     _ => {}
                 },
@@ -117,7 +117,7 @@ impl<'a> App<'a> {
     fn handle_key_events(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
             KeyCode::Char('c' | 'C') if key_event.modifiers == KeyModifiers::CONTROL => {
-                self.events.send(AppEvent::Quit)
+                self.events.send(AppEvent::Quit);
             }
             KeyCode::Esc => self.events.send(AppEvent::NormalMode),
             _ => {
@@ -130,6 +130,7 @@ impl<'a> App<'a> {
         }
         Ok(())
     }
+
     fn change_mode(&mut self, mode: Mode) {
         self.mode = mode;
         self.user_input.set_cursor_style(self.mode.cursor_style());
