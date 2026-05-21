@@ -6,6 +6,42 @@ use ratatui::{
 
 use crate::app::App;
 
+use unicode_width::UnicodeWidthChar;
+
+fn visual_line_count(lines: &[impl AsRef<str>], width: usize) -> usize {
+    if width == 0 {
+        return lines.len().max(1);
+    }
+
+    lines
+        .iter()
+        .map(|line| {
+            let line = line.as_ref();
+            if line.is_empty() {
+                return 1;
+            }
+
+            // Walk char by char, accumulating display width, and break exactly
+            // when we hit `width` columns — matching ratatui's own hard-wrap.
+            let mut visual_rows = 1usize;
+            let mut col = 0usize;
+
+            for ch in line.chars() {
+                let ch_width = UnicodeWidthChar::width(ch).unwrap_or(0);
+                if col + ch_width > width {
+                    visual_rows += 1;
+                    col = ch_width;
+                } else {
+                    col += ch_width;
+                }
+            }
+
+            visual_rows
+        })
+        .sum::<usize>()
+        .max(1)
+}
+
 pub fn ui(frame: &mut Frame, app: &mut App) {
     let centered = Layout::default()
         .direction(Direction::Horizontal)
@@ -15,18 +51,21 @@ pub fn ui(frame: &mut Frame, app: &mut App) {
             Constraint::Fill(1),
         ])
         .split(frame.area());
+    let width = centered[1].width;
 
-    let line_count = app.user_input.num_lines() as u16;
     let min_height = 5;
     let max_height = 12;
-    let height = line_count.clamp(min_height, max_height);
+
+    let line_height =
+        visual_line_count(app.user_input.lines(), width.saturating_sub(5) as usize) + 2;
+    let height = line_height.clamp(min_height, max_height);
 
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(2),
             Constraint::Fill(1),
-            Constraint::Length(height + 2),
+            Constraint::Length(height as u16),
             Constraint::Length(1),
         ])
         .split(centered[1]);
@@ -40,7 +79,11 @@ pub fn ui(frame: &mut Frame, app: &mut App) {
     let constraints: Vec<Constraint> = app
         .messages
         .iter()
-        .map(|m| Constraint::Length((m.num_lines() + 2) as u16))
+        .map(|m| {
+            Constraint::Length(
+                (visual_line_count(m.lines(), width.saturating_sub(5) as usize) + 2) as u16,
+            )
+        })
         .collect();
     let message_chunks = Layout::default()
         .direction(Direction::Vertical)

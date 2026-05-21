@@ -25,7 +25,7 @@ pub struct Message<'a> {
     access: Access,
 }
 
-impl<'a> Default for Message<'a> {
+impl Default for Message<'_> {
     fn default() -> Self {
         Self::new()
     }
@@ -34,7 +34,7 @@ impl<'a> Default for Message<'a> {
 impl<'a> Message<'a> {
     pub fn new() -> Self {
         let mut textarea = TextArea::default();
-        textarea.set_wrap_mode(ratatui_textarea::WrapMode::Word);
+        textarea.set_wrap_mode(ratatui_textarea::WrapMode::Glyph);
         textarea.set_cursor_line_style(Style::default());
 
         Self {
@@ -44,9 +44,10 @@ impl<'a> Message<'a> {
         }
     }
 
-    pub fn num_lines(&self) -> usize {
-        self.textarea.lines().len()
+    pub fn lines(&self) -> &[String] {
+        self.textarea.lines()
     }
+
     pub fn set_cursor_style(&mut self, style: Style) {
         self.textarea.set_cursor_style(style);
     }
@@ -89,15 +90,15 @@ impl<'a> Message<'a> {
 
     pub fn handle_key_event(&mut self, mode: &Mode, input: Input) -> AppEvent {
         match mode {
-            Mode::Normal => self.handle_normal_mode(input),
+            Mode::Normal => self.handle_normal_mode(&input),
             Mode::Insert => self.handle_insert_mode(input),
-            Mode::Visual => self.handle_visual_mode(input),
-            Mode::Replace(bool) => self.handle_replace(input, *bool),
-            Mode::Operator(c) => self.handle_operation_pending(input, *c),
+            Mode::Visual => self.handle_visual_mode(&input),
+            Mode::Replace(bool) => self.handle_replace(&input, *bool),
+            Mode::Operator(c) => self.handle_operation_pending(&input, *c),
         }
     }
 
-    fn handle_traversal(&mut self, input: Input) {
+    fn handle_traversal(&mut self, input: &Input) {
         match input {
             Input {
                 key: Key::Char('h'),
@@ -147,7 +148,7 @@ impl<'a> Message<'a> {
         }
     }
 
-    fn handle_normal_mode(&mut self, input: Input) -> AppEvent {
+    fn handle_normal_mode(&mut self, input: &Input) -> AppEvent {
         match input {
             Input {
                 key: Key::Char('q'),
@@ -227,7 +228,7 @@ impl<'a> Message<'a> {
             Input {
                 key: Key::Char(op @ ('y' | 'c' | 'd')),
                 ..
-            } => AppEvent::OperationMode(op),
+            } => AppEvent::OperationMode(*op),
             Input {
                 key: Key::Char('u' | 'U'),
                 ..
@@ -265,7 +266,7 @@ impl<'a> Message<'a> {
         AppEvent::NoOp
     }
 
-    fn handle_visual_mode(&mut self, input: Input) -> AppEvent {
+    fn handle_visual_mode(&mut self, input: &Input) -> AppEvent {
         match input {
             Input {
                 key: Key::Char('v'),
@@ -281,7 +282,7 @@ impl<'a> Message<'a> {
             Input {
                 key: Key::Char(op @ ('y' | 'c' | 'd')),
                 ..
-            } => self.handle_operation(op),
+            } => self.handle_operation(*op),
             Input {
                 key: Key::Char('p'),
                 ..
@@ -296,7 +297,7 @@ impl<'a> Message<'a> {
         }
     }
 
-    fn handle_replace(&mut self, input: Input, replace_mode: bool) -> AppEvent {
+    fn handle_replace(&mut self, input: &Input, replace_mode: bool) -> AppEvent {
         if let Key::Char(c) = input.key {
             // Replace the character under the cursor
             if Self::is_before_line_end(&self.textarea)
@@ -314,20 +315,18 @@ impl<'a> Message<'a> {
         AppEvent::NoOp
     }
 
-    fn handle_operation_pending(&mut self, input: Input, op: char) -> AppEvent {
-        match input {
-            Input {
-                key: Key::Char('y' | 'c' | 'd'),
-                ..
-            } => {
-                self.textarea.move_cursor(CursorMove::Head);
-                self.textarea.start_selection();
-                self.textarea.move_cursor(CursorMove::End);
-            }
-            _ => {
-                self.textarea.start_selection();
-                self.handle_traversal(input)
-            }
+    fn handle_operation_pending(&mut self, input: &Input, op: char) -> AppEvent {
+        if let Input {
+            key: Key::Char('y' | 'c' | 'd'),
+            ..
+        } = input
+        {
+            self.textarea.move_cursor(CursorMove::Head);
+            self.textarea.start_selection();
+            self.textarea.move_cursor(CursorMove::End);
+        } else {
+            self.textarea.start_selection();
+            self.handle_traversal(input);
         }
 
         self.handle_operation(op)

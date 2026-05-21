@@ -1245,6 +1245,7 @@ dependencies = [
  "ratatui",
  "ratatui-textarea",
  "tokio",
+ "unicode-width",
 ]
 
 [[package]]
